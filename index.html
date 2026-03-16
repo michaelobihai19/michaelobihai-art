@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Michael Obihai Art</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<style>
+body{
+  margin:0; font-family:Segoe UI, Arial; background:#0d0d0d; color:white;
+}
+header{ text-align:center; padding:60px; background:black; }
+nav{ background:#1b1b1b; padding:15px; text-align:center; }
+nav a{ color:white; margin:15px; text-decoration:none; font-weight:bold; }
+nav a:hover{ color:#00e5ff; }
+.hero{ text-align:center; padding:100px 20px; background:#151515; }
+.gallery{ display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:30px; padding:60px; }
+.art{ background:#161616; border-radius:12px; overflow:hidden; box-shadow:0 10px 25px rgba(0,0,0,0.7); }
+.art img{ width:100%; cursor:pointer; transition:0.4s; }
+.art img:hover{ transform:scale(1.05); filter:brightness(1.15); } /* only artwork hover */
+.artwrap{ position:relative; }
+.watermark{ position:absolute; bottom:10px; right:10px; background:rgba(0,0,0,0.6); padding:5px 8px; font-size:12px; }
+button{ background:#00e5ff; border:none; padding:10px 15px; font-weight:bold; cursor:pointer; margin-top:10px; }
+button:hover{ background:#00bcd4; }
+.cart{ position:fixed; top:20px; right:20px; background:black; padding:12px; border-radius:6px; animation:float 3s infinite ease-in-out; }
+@keyframes float{0%{transform:translateY(0);}50%{transform:translateY(-6px);}100%{transform:translateY(0);}}
+#zoom{ position:fixed; display:none; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); justify-content:center; align-items:center; }
+#zoom img{ max-width:80%; }
+.admin{ padding:60px; text-align:center; background:#151515; }
+footer{ text-align:center; padding:30px; background:black; }
+</style>
+
+</head>
+<body>
+
+<header>
+<h1>MICHAEL OBIHAI</h1>
+<p>Illustrations • Artwork • Digital Art</p>
+</header>
+
+<nav>
+<a href="#">Home</a>
+<a href="#gallery">Gallery</a>
+<a href="#admin">Upload</a>
+</nav>
+
+<div class="cart">🛒 Cart: <span id="cartcount">0</span></div>
+
+<section class="hero">
+<h2>Original Artwork Collection</h2>
+<p>Explore and collect my illustrations.</p>
+</section>
+
+<section id="gallery" class="gallery">
+<!-- artworks will load here dynamically -->
+</section>
+
+<div id="zoom" onclick="closeZoom()">
+<img id="zoomimg">
+</div>
+
+<section id="admin" class="admin">
+<h2>Artist Upload Dashboard</h2>
+<input type="file" id="uploadfile">
+<button onclick="uploadArtwork()">Upload Artwork</button>
+<p>Upload new artwork here. It will automatically appear in your gallery.</p>
+</section>
+
+<footer>
+<p>© 2026 Michael Obihai</p>
+</footer>
+
+<script>
+// Firebase configuration (replace with your own!)
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID",
+  databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com/"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const storage = firebase.storage();
+const database = firebase.database();
+
+// Cart
+let cart = 0;
+function addCart(){ cart++; document.getElementById("cartcount").innerText = cart; }
+
+// Zoom viewer
+function zoom(img){ document.getElementById("zoom").style.display = "flex"; document.getElementById("zoomimg").src = img.src; }
+function closeZoom(){ document.getElementById("zoom").style.display = "none"; }
+
+// Disable right-click
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+// Load gallery from Firebase
+function loadGallery(){
+  const galleryRef = database.ref('artworks');
+  galleryRef.on('value', snapshot => {
+    const gallery = document.getElementById('gallery');
+    gallery.innerHTML = '';
+    snapshot.forEach(child => {
+      const url = child.val();
+      const div = document.createElement('div');
+      div.className = 'art';
+      div.innerHTML = `
+        <div class="artwrap">
+          <img src="${url}" onclick="zoom(this)">
+          <div class="watermark">MichaelObihai</div>
+        </div>
+        <button onclick="addCart()">Add to Cart</button>
+      `;
+      gallery.appendChild(div);
+    });
+  });
+}
+
+// Upload new artwork
+function uploadArtwork(){
+  const file = document.getElementById('uploadfile').files[0];
+  if(!file){ alert('Select a file'); return; }
+  const storageRef = storage.ref('artworks/' + file.name);
+  storageRef.put(file).then(snapshot => {
+    snapshot.ref.getDownloadURL().then(url => {
+      database.ref('artworks').push(url);
+      alert('Artwork uploaded successfully!');
+    });
+  });
+}
+
+// Initialize gallery
+loadGallery();
+</script>
+
+</body>
+</html>
